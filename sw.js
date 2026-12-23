@@ -1,5 +1,5 @@
 /* Service worker: cache de la app y recursos para uso sin conexion. */
-const CACHE = 'mi-cristalito-v1';
+const CACHE = 'lechuguita-v1';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './manifest.webmanifest', './images/icon-192.png'])).then(() => self.skipWaiting()));
 });
