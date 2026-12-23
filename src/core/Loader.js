@@ -1,22 +1,27 @@
 import * as THREE from 'three';
 
-/** Lista real de recursos: se cuenta cada archivo realmente descargado. */
+/** Lista real de recursos en WebP + WAV: se cuenta cada archivo realmente descargado. */
 export const ASSETS = {
   textures: [
-    'velvet_color', 'velvet_normal', 'gold_color', 'gold_roughness', 'gold_normal',
-    'front_panel', 'lid_interior', 'heart_glow', 'star_spark', 'smoke', 'flame_glow', 'candle_stripes',
+    'velvet_color', 'velvet_normal', 'velvet_roughness',
+    'gold_color', 'gold_roughness', 'gold_normal',
+    'cream_bump', 'front_panel', 'lid_interior',
+    'heart_glow', 'star_spark', 'smoke', 'flame_glow', 'candle_stripes',
   ],
   audio: ['happy_birthday.wav'],
 };
 
 export function assetUrls() {
   return [
-    ...ASSETS.textures.map((n) => `./textures/${n}.png`),
+    ...ASSETS.textures.map((n) => `./textures/${n}.webp`),
     ...ASSETS.audio.map((n) => `./audio/${n}`),
   ];
 }
 
-const COLOR_MAPS = new Set(['velvet_color', 'gold_color', 'front_panel', 'lid_interior', 'heart_glow', 'star_spark', 'smoke', 'flame_glow', 'candle_stripes']);
+const COLOR_MAPS = new Set([
+  'velvet_color', 'gold_color', 'front_panel', 'lid_interior',
+  'heart_glow', 'star_spark', 'smoke', 'flame_glow', 'candle_stripes',
+]);
 
 export async function loadAssets(onProgress) {
   const total = assetUrls().length;
@@ -29,7 +34,7 @@ export async function loadAssets(onProgress) {
     (name) =>
       new Promise((res, rej) => {
         loader.load(
-          `./textures/${name}.png`,
+          `./textures/${name}.webp`,
           (tex) => {
             if (COLOR_MAPS.has(name)) tex.colorSpace = THREE.SRGBColorSpace;
             tex.anisotropy = 4;
@@ -38,7 +43,7 @@ export async function loadAssets(onProgress) {
             res();
           },
           undefined,
-          () => rej(new Error(`No se pudo cargar textures/${name}.png`))
+          () => rej(new Error(`No se pudo cargar textures/${name}.webp`))
         );
       })
   );

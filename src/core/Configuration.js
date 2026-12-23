@@ -17,11 +17,13 @@ export const Configuration = {
       '¡Que tengas un cumpleaños inolvidable! 💜💫',
     sign: '',
   },
-  timing: {
-    // Segundos de cada escena (6 escenas continuas: Cofre, Apertura, Tesoros, Pastel, Carta, Cierre)
-    scenes: [0, 2.6, 5.4, 6.7, 10.2, 13.8],
-    total: 16.133,
-  },
-  quality: { maxPixelRatio: 2, minPixelRatio: 0.75, lowFps: 38, highFps: 57 },
-  storageKeys: { letter: 'lechuguita.letter.v1' },
+  wishes: [
+    'Que este nuevo año te regale días llenos de calma, risas sinceras y metas cumplidas una tras otra ✨',
+    'Que siempre estés rodeada de personas que valoren tu esencia única y celebren cada logro contigo 💜',
+    'Que nunca te falten motivos para brillar, soñar en grande y disfrutar las cosas bonitas de cada día 💫',
+    'Que la vida te sorprenda con aventuras increíbles, salud y recuerdos que te hagan sonreír siempre 🌟',
+    'Que incluso en los días difíciles recuerdes lo valiosa que eres y la huella tan bonita que dejas en los demás 🍀',
+    'Que todos los deseos que pidas hoy al soplar las velas se cumplan de corazón (y ninguna paloma te apunte 😄) 💜✨',
+  ],
+  quality: { maxPixelRatio: 1.75, minPixelRatio: 0.85, lowFps: 35, highFps: 57 },
 };

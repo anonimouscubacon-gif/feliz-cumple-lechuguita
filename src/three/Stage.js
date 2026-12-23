@@ -3,44 +3,60 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { clamp } from '../utils/math.js';
 import { Configuration } from '../core/Configuration.js';
 
-/** Renderer, cámara, luces, órbita táctil con retorno elástico y calidad adaptativa. */
+/**
+ * Renderer, entorno PBR (PMREM + RoomEnvironment), luces morado/dorado,
+ * órbita táctil con retorno elástico y loop sin asignaciones por frame.
+ */
 export class Stage {
   constructor(canvas, container) {
     this.canvas = canvas; this.container = container;
     this.q = Configuration.quality;
     const dpr = window.devicePixelRatio || 1;
     this.pixelRatio = Math.min(dpr, this.q.maxPixelRatio);
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = 0.92;
+    this.renderer.toneMappingExposure = 0.96;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.setClearColor(0x000000, 0);
 
     this.scene = new THREE.Scene();
+    // Generar entorno de reflejos PBR UNA sola vez y liberar PMREMGenerator + escena temporal
     const pm = new THREE.PMREMGenerator(this.renderer);
-    this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    const roomScene = new RoomEnvironment();
+    this.envTex = pm.fromScene(roomScene, 0.04).texture;
+    roomScene.dispose();
     pm.dispose();
     this.scene.environment = this.envTex;
-    this.scene.environmentIntensity = 0.4;
+    this.scene.environmentIntensity = 0.52;
 
     this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 120);
     this.tgt = new THREE.Vector3();
-    this.basePos = new THREE.Vector3();
+    // Objetos reutilizables (cero allocs dentro de requestAnimationFrame)
+    this._off = new THREE.Vector3();
+    this._sph = new THREE.Spherical();
+    this._ndc = new THREE.Vector2();
+    this._raycaster = new THREE.Raycaster();
 
-    const hemi = new THREE.HemisphereLight('#ffd1e8', '#2a0a40', 0.4);
-    const key = new THREE.DirectionalLight('#fff0dd', 2.0);
+    const hemi = new THREE.HemisphereLight('#f2dcff', '#1b0630', 0.48);
+    const key = new THREE.DirectionalLight('#fff2df', 2.08);
     key.position.set(3, 7, 5);
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
-    Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 });
-    key.shadow.bias = -0.0004;
+    // Sombras ligeras 512x512 para no castigar la GPU móvil
+    key.shadow.mapSize.set(512, 512);
+    Object.assign(key.shadow.camera, { left: -3.6, right: 3.6, top: 3.6, bottom: -3.6, near: 1, far: 18 });
+    key.shadow.bias = -0.0005;
     key.shadow.normalBias = 0.03;
-    const rim = new THREE.PointLight('#ff3d9a', 60, 16, 2); rim.position.set(-4.5, 3.5, -3);
-    const fill = new THREE.PointLight('#8c5cff', 40, 16, 2); fill.position.set(4.5, 2.5, -3.5);
-    const front = new THREE.PointLight('#ffb0d0', 22, 14, 2); front.position.set(0, 2.2, 6);
+    const rim = new THREE.PointLight('#b565f2', 58, 16, 2); rim.position.set(-4.5, 3.5, -3);
+    const fill = new THREE.PointLight('#7c4dff', 42, 16, 2); fill.position.set(4.5, 2.5, -3.5);
+    const front = new THREE.PointLight('#ecd4ff', 22, 14, 2); front.position.set(0, 2.2, 6);
     this.key = key;
     this.scene.add(hemi, key, rim, fill, front);
 
@@ -65,7 +81,6 @@ export class Stage {
   render(dt, pose, time) {
     const o = this.orbit;
     if (!o.dragging) {
-      // muelle subamortiguado => retorno elástico
       const k = 26, c = 5.2;
       o.vy += (-k * o.yaw - c * o.vy) * dt; o.yaw += o.vy * dt;
       o.vp += (-k * o.pitch - c * o.vp) * dt; o.pitch += o.vp * dt;
@@ -73,12 +88,16 @@ export class Stage {
     const a = this.camera.aspect;
     const f = a < 1 ? Math.pow(1 / a, 0.85) : 1;
     this.tgt.set(pose.tgt[0], pose.tgt[1], pose.tgt[2]);
-    const off = new THREE.Vector3(pose.pos[0] - pose.tgt[0], pose.pos[1] - pose.tgt[1], pose.pos[2] - pose.tgt[2]).multiplyScalar(f);
-    const sph = new THREE.Spherical().setFromVector3(off);
-    sph.theta += o.yaw + Math.sin(time * 0.35) * 0.015;
-    sph.phi = clamp(sph.phi + o.pitch + Math.sin(time * 0.27) * 0.008, 0.25, 2.2);
-    off.setFromSpherical(sph);
-    this.camera.position.copy(this.tgt).add(off);
+    this._off.set(
+      (pose.pos[0] - pose.tgt[0]) * f,
+      (pose.pos[1] - pose.tgt[1]) * f,
+      (pose.pos[2] - pose.tgt[2]) * f
+    );
+    this._sph.setFromVector3(this._off);
+    this._sph.theta += o.yaw + Math.sin(time * 0.35) * 0.015;
+    this._sph.phi = clamp(this._sph.phi + o.pitch + Math.sin(time * 0.27) * 0.008, 0.25, 2.2);
+    this._off.setFromSpherical(this._sph);
+    this.camera.position.copy(this.tgt).add(this._off);
     this.camera.lookAt(this.tgt);
     this.adapt(dt);
     this.renderer.render(this.scene, this.camera);
@@ -91,7 +110,7 @@ export class Stage {
     o.vy = o.vp = 0;
   }
 
-  /** Reduce el pixel ratio si bajan los FPS; lo sube de nuevo si sobran. */
+  /** Ajuste adaptativo suave solo si los FPS bajan de 35 sostenidos */
   adapt(dt) {
     this.fpsAcc += dt; this.fpsN++;
     if (this.fpsAcc < 1.5) return;
@@ -99,29 +118,42 @@ export class Stage {
     this.fpsAcc = 0; this.fpsN = 0;
     const max = Math.min(window.devicePixelRatio || 1, this.q.maxPixelRatio);
     if (this.fps < this.q.lowFps && this.pixelRatio > this.q.minPixelRatio) {
-      this.pixelRatio = Math.max(this.q.minPixelRatio, this.pixelRatio - 0.25);
-      if (this.pixelRatio <= 1 && this.renderer.shadowMap.enabled) {
-        this.renderer.shadowMap.enabled = false;
-        this.key.castShadow = false;
-        this.scene.traverse((o) => {
-          if (!o.material) return;
-          (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m) m.needsUpdate = true; });
-        });
+      this.lowFor++;
+      this.highFor = 0;
+      if (this.lowFor >= 2) {
+        this.lowFor = 0;
+        this.pixelRatio = Math.max(this.q.minPixelRatio, this.pixelRatio - 0.2);
+        if (this.pixelRatio <= 1.0 && this.renderer.shadowMap.enabled) {
+          this.renderer.shadowMap.enabled = false;
+          this.key.castShadow = false;
+          this.scene.traverse((o) => {
+            if (!o.material) return;
+            (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m) m.needsUpdate = true; });
+          });
+        }
+        this.resize();
       }
-      this.resize();
     } else if (this.fps > this.q.highFps && this.pixelRatio < max) {
+      this.lowFor = 0;
       this.highFor++;
-      if (this.highFor >= 3) { this.pixelRatio = Math.min(max, this.pixelRatio + 0.25); this.highFor = 0; this.resize(); }
-    } else this.highFor = 0;
+      if (this.highFor >= 3) {
+        this.pixelRatio = Math.min(max, this.pixelRatio + 0.2);
+        this.highFor = 0;
+        this.resize();
+      }
+    } else {
+      this.lowFor = 0;
+      this.highFor = 0;
+    }
   }
 
   pick(clientX, clientY, objects) {
     const r = this.canvas.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
-    const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, this.camera);
-    const hits = rc.intersectObjects(objects, true);
-    for (const h of hits) {
-      let o = h.object;
+    this._ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    this._raycaster.setFromCamera(this._ndc, this.camera);
+    const hits = this._raycaster.intersectObjects(objects, true);
+    for (let i = 0; i < hits.length; i++) {
+      let o = hits[i].object;
       while (o) { if (o.userData && o.userData.action) return o.userData.action; o = o.parent; }
     }
     return null;
@@ -135,5 +167,3 @@ export class Stage {
     this.renderer.forceContextLoss();
   }
 }
-
-

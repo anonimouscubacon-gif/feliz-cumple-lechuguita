@@ -3,7 +3,7 @@ import { mulberry32 } from '../utils/math.js';
 
 const CANDLE_COLORS = ['#ff5c8a', '#35c7e0', '#ffd23f', '#9b6bff', '#47d98a'];
 
-/** Pastel 3D de 2 pisos con plato, goteo, rosetones, perlas y 5 velas con llama y humo. */
+/** Pastel 3D de 2 pisos con plato, crema con relieve, goteo chocolate y lavanda, perlas y 5 velas intactas. */
 export class Cake {
   constructor(mats, textures) {
     this.mats = mats;
@@ -16,6 +16,16 @@ export class Cake {
       const o = new THREE.Mesh(g(geo), m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o;
     };
 
+    // sombra de contacto suave bajo el plato
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: textures.smoke, color: '#06000e', transparent: true, opacity: 0.5, depthWrite: false,
+    });
+    this.own.push(shadowMat);
+    const contact = new THREE.Mesh(g(new THREE.CircleGeometry(2.05, 48)), shadowMat);
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.y = -0.01;
+    this.root.add(contact);
+
     // plato de porcelana con borde dorado
     const prof = [[0, 0], [1.1, 0], [1.45, 0.04], [1.72, 0.11], [1.8, 0.16], [1.82, 0.18], [1.74, 0.17], [1.5, 0.1], [0, 0.08]].map(([x, y]) => new THREE.Vector2(x, y));
     add(new THREE.LatheGeometry(prof, 72), mats.porcelain, 0, 0, 0);
@@ -26,7 +36,7 @@ export class Cake {
 
     const tiers = [
       { r: 1.15, y0: 0.1, h: 0.78, drip: mats.chocolate, n: 30, minL: 0.12, maxL: 0.5 },
-      { r: 0.78, y0: 0.88, h: 0.62, drip: mats.strawberry, n: 22, minL: 0.1, maxL: 0.38 },
+      { r: 0.78, y0: 0.88, h: 0.62, drip: mats.lavender, n: 22, minL: 0.1, maxL: 0.38 },
     ];
     this.tierTop = [];
     tiers.forEach((t, ti) => {
@@ -34,19 +44,26 @@ export class Cake {
       if (ti === 0) add(new THREE.CylinderGeometry(t.r + 0.012, t.r + 0.012, 0.2, 64), mats.sponge, 0, t.y0 + 0.1, 0);
       const top = t.y0 + t.h;
       this.tierTop.push(top);
-      // tapa de goteo
+      // tapa de goteo brillante
       add(new THREE.CylinderGeometry(t.r + 0.02, t.r + 0.02, 0.05, 64), t.drip, 0, top - 0.015, 0);
       add(new THREE.CylinderGeometry(t.r - 0.12, t.r - 0.12, 0.04, 64), mats.cream, 0, top + 0.02, 0);
-      // gotas
+      // gotas agrupadas en 1 solo InstancedMesh por piso (2 draw calls en lugar de 104)
+      const dripGeo = g(new THREE.CapsuleGeometry(0.062, 0.24, 6, 10));
+      const drips = new THREE.InstancedMesh(dripGeo, t.drip, t.n);
+      const dummy = new THREE.Object3D();
       for (let i = 0; i < t.n; i++) {
         const a = (i / t.n) * Math.PI * 2 + (rnd() - 0.5) * 0.08;
         const L = t.minL + rnd() * (t.maxL - t.minL);
-        const rad = 0.055 + rnd() * 0.02;
-        const m = add(new THREE.CapsuleGeometry(rad, L, 6, 12), t.drip, Math.cos(a) * (t.r + 0.02), top - 0.04 - L / 2 - rad * 0.4, Math.sin(a) * (t.r + 0.02));
-        m.scale.z = 0.5;
-        m.rotation.y = -a + Math.PI / 2;
+        const radScale = (0.055 + rnd() * 0.02) / 0.062;
+        const lenScale = L / 0.24;
+        dummy.position.set(Math.cos(a) * (t.r + 0.02), top - 0.04 - L * 0.5 - 0.02, Math.sin(a) * (t.r + 0.02));
+        dummy.rotation.set(0, -a + Math.PI / 2, 0);
+        dummy.scale.set(radScale, lenScale, 0.5 * radScale);
+        dummy.updateMatrix();
+        drips.setMatrixAt(i, dummy.matrix);
       }
-      // rosetones
+      this.root.add(drips);
+      // rosetones (1 InstancedMesh por piso)
       const ros = new THREE.InstancedMesh(g(this.rosetteGeo()), mats.cream, 14 - ti * 4);
       const m4 = new THREE.Matrix4();
       for (let i = 0; i < ros.count; i++) {
@@ -54,21 +71,28 @@ export class Cake {
         m4.makeTranslation(Math.cos(a) * (t.r - 0.2), top + 0.04, Math.sin(a) * (t.r - 0.2));
         ros.setMatrixAt(i, m4);
       }
-      ros.castShadow = true; this.root.add(ros);
+      this.root.add(ros);
     });
-    // perlas decorativas en la base del piso 1
-    const pearls = new THREE.InstancedMesh(g(new THREE.SphereGeometry(0.055, 12, 10)), mats.pearl, 40);
+
+    // perlas decorativas moradas, blancas y doradas (1 InstancedMesh para ambos pisos)
+    const n1 = 40, n2 = 28;
+    const pearls = new THREE.InstancedMesh(g(new THREE.SphereGeometry(0.052, 12, 10)), mats.pearl, n1 + n2);
     const m4 = new THREE.Matrix4(); const col = new THREE.Color();
-    const pc = ['#ffffff', '#ffd9e6', '#f9dd41'];
-    for (let i = 0; i < 40; i++) {
-      const a = (i / 40) * Math.PI * 2;
+    const pc = ['#9c4dcc', '#ffffff', '#f9dd41'];
+    for (let i = 0; i < n1; i++) {
+      const a = (i / n1) * Math.PI * 2;
       m4.makeTranslation(Math.cos(a) * 1.2, 0.3, Math.sin(a) * 1.2);
       pearls.setMatrixAt(i, m4); pearls.setColorAt(i, col.set(pc[i % 3]));
+    }
+    for (let i = 0; i < n2; i++) {
+      const a = (i / n2) * Math.PI * 2;
+      m4.makeTranslation(Math.cos(a) * 0.82, 0.92, Math.sin(a) * 0.82);
+      pearls.setMatrixAt(n1 + i, m4); pearls.setColorAt(n1 + i, col.set(pc[(i + 1) % 3]));
     }
     this.root.add(pearls);
     this.pearls = pearls;
 
-    // velas
+    // velas y llamas (conservadas intactas)
     this.candles = [];
     const topY = this.tierTop[1] + 0.04;
     const cgeo = g(new THREE.CylinderGeometry(0.05, 0.05, 0.52, 20));
@@ -89,7 +113,7 @@ export class Cake {
       this.own.push(core.material);
       core.scale.set(1, 2.2, 1); core.position.y = 0.66; c.add(core);
       this.root.add(c);
-      this.candles.push({ group: c, flame, core, lit: 1, target: 1, phase: i * 1.7, x, z, topY });
+      this.candles.push({ group: c, flame, core, lit: 1, target: 1, phase: i * 1.7, x, z, topY, delay: 0, pending: false });
     }
     this.flameMats = flameMats;
     this.light = new THREE.PointLight('#ffb347', 1.6, 5, 1.8);
@@ -143,7 +167,8 @@ export class Cake {
     this.root.visible = visible > 0.001;
     if (!this.root.visible) return;
     let lit = 0;
-    this.candles.forEach((c) => {
+    for (let i = 0; i < 5; i++) {
+      const c = this.candles[i];
       if (c.pending) {
         c.delay -= dt;
         if (c.delay <= 0) {
@@ -159,18 +184,19 @@ export class Cake {
       c.core.scale.set(s, 2.2 * s * (2 - f), s);
       c.flame.visible = c.core.visible = c.lit > 0.02;
       lit += c.lit;
-    });
+    }
     this.light.intensity = (lit / 5) * (1.4 + Math.sin(time * 20) * 0.2);
-    this.smoke.forEach((p) => {
-      if (p.life <= 0) return;
+    for (let i = 0; i < this.smoke.length; i++) {
+      const p = this.smoke[i];
+      if (p.life <= 0) continue;
       p.life -= dt;
-      if (p.life <= 0) { p.s.visible = false; return; }
+      if (p.life <= 0) { p.s.visible = false; continue; }
       const k = 1 - p.life / p.max;
       p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt;
       p.vx += Math.sin(time * 3 + p.max * 7) * 0.02 * dt;
       p.s.scale.setScalar(0.12 + k * 0.5);
       p.s.material.opacity = Math.sin(Math.min(1, k * 1.3) * Math.PI) * 0.45;
-    });
+    }
   }
 
   dispose() {
