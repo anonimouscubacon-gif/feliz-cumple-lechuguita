@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <title>Mi Cristalito 💜💫 · Feliz Cumpleaños</title>
+  <meta name="description" content="Un regalo 3D hecho con amor para Mi Cristalito 💜💫. Ábrelo con música ✨" />
+  <meta name="theme-color" content="#300025" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./images/icon-192.png" />
+  <link rel="apple-touch-icon" href="./images/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Mi Cristalito 💜💫 · Feliz Cumpleaños" />
+  <meta property="og:description" content="Tengo un regalo 3D para ti: abre el cofre, sopla las velas y lee tu carta ✨" />
+  <meta property="og:url" content="%SITE_URL%" />
+  <meta property="og:image" content="%SITE_URL%images/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="%SITE_URL%images/og.jpg" />
+</head>
+<body>
+  <canvas id="bg-hearts" aria-hidden="true"></canvas>
+
+  <div id="app">
+    <header class="top-name" id="top-name">
+      <span class="name">Mi Cristalito 💜💫</span>
+      <button class="icon-btn" id="btn-fs" aria-label="Pantalla completa" hidden>⛶</button>
+    </header>
+
+    <section class="stage" id="stage">
+      <h1 class="Happy_Birthday" id="title">¡Feliz Cumpleaños!</h1>
+      <canvas id="gl" aria-label="Escena 3D del cofre de regalo"></canvas>
+      <div class="hint" id="hint" aria-live="polite"></div>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="cake-actions" id="cake-actions" hidden>
+        <button class="pill gold" id="btn-blow">Soplar Velas</button>
+        <button class="pill gold" id="btn-mic">🎤 Soplar</button>
+        <button class="pill pink" id="btn-back">Volver a la Caja</button>
+      </div>
+      <!-- Modales -->
+      <div class="modal" id="modal-gallery" hidden>
+        <div class="modal-card gallery-card" role="dialog" aria-labelledby="gal-title">
+          <button class="modal-x" data-close aria-label="Cerrar">✕</button>
+          <div class="chip">CÁPSULA DE MOMENTOS 3D</div>
+          <h2 id="gal-title">Cápsula de Recuerdos 3D</h2>
+          <p class="sub">Desliza para girar la ruleta de recuerdos</p>
+          <div class="wheel" id="wheel"><div class="wheel-ring" id="wheel-ring"></div></div>
+          <div class="caption" id="wheel-caption"></div>
+          <div class="modal-actions">
+            <button class="pill gold" id="btn-upload">📷 Cargar Fotos</button>
+            <button class="pill pink" id="btn-gal-close">Lanzar Globos y Confeti</button>
+          </div>
+          <input type="file" id="file-input" accept="image/*" multiple hidden />
+        </div>
+      </div>
+      <div class="modal" id="modal-letter" hidden>
+        <div class="modal-card letter-card" role="dialog" aria-labelledby="let-title">
+          <button class="modal-x" data-close aria-label="Cerrar">✕</button>
+          <div class="chip dark">CARTA PARA MI CRISTALITO</div>
+          <div class="paper">
+            <h2 id="let-title"></h2>
+            <div class="letter-body" id="letter-body"></div>
+            <textarea id="letter-edit" hidden aria-label="Editar carta"></textarea>
+            <div class="letter-sign" id="letter-sign"></div>
+          </div>
+          <div class="modal-actions">
+            <button class="pill gold" id="btn-edit-letter">✏️ Editar Carta</button>
+            <button class="pill pink" id="btn-let-close">Ver Cápsula de Fotos 3D</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="editor" id="editor" aria-label="Style.css">
+      <div class="editor-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="file">Style.css</span></div>
+      <pre class="code" id="code"></pre>
+    </section>
+
+    <nav class="controls" id="controls" aria-label="Controles">
+      <div class="ctl-row">
+        <button class="ctl" id="c-play" aria-label="Pausar">⏸</button>
+        <button class="ctl" id="c-restart" aria-label="Reiniciar">↺</button>
+        <button class="ctl" id="c-sound" aria-label="Sonido">🔊</button>
+        <div class="timeline" id="timeline" role="slider" aria-label="Línea de tiempo" aria-valuemin="0" aria-valuemax="19.5" tabindex="0">
+          <div class="tl-fill" id="tl-fill"></div>
+          <div class="tl-ticks" id="tl-ticks"></div>
+        </div>
+      </div>
+      <div class="scene-row" id="scene-row"></div>
+    </nav>
+  </div>
+
+  <div id="loader" class="loader">
+    <div class="loader-inner">
+      <div class="loader-heart">💜</div>
+      <h2>Mi Cristalito 💜💫</h2>
+      <p class="loader-sub">Preparando tu regalo…</p>
+      <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+      <div class="loader-count" id="loader-count">0 / 0 recursos</div>
+      <button class="open-btn" id="btn-open" disabled>Abrir Regalo con Música ✨</button>
+      <p class="loader-err" id="loader-err" hidden></p>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
