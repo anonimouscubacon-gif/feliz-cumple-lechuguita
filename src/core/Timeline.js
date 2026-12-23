@@ -5,12 +5,11 @@ export const SCENE_DEFS = [
   { id: 2, key: 'apertura', label: 'Apertura' },
   { id: 3, key: 'tesoros', label: 'Tesoros' },
   { id: 4, key: 'pastel', label: 'Pastel' },
-  { id: 5, key: 'recuerdos', label: 'Recuerdos' },
-  { id: 6, key: 'carta', label: 'Carta' },
-  { id: 7, key: 'cierre', label: 'Cierre' },
+  { id: 5, key: 'carta', label: 'Carta' },
+  { id: 6, key: 'cierre', label: 'Cierre' },
 ];
 
-const DEFAULT_SETTLES = [0, 4.6, 6.15, 7.5, 11.2, 15.0, 18.8];
+const DEFAULT_SETTLES = [0, 4.6, 6.15, 7.5, 11.0, 15.4];
 
 /**
  * Línea de tiempo con delta-time. No depende del DOM.

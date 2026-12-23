@@ -27,7 +27,7 @@ export class World {
     this.pose = chestPose(0);
     this.flags = { lockSfx: false };
     // plano de suelo para recibir sombras suaves del cofre sobre el fondo transparente
-    this.interactive = [this.treasures.cake, this.treasures.camera, this.treasures.envelope];
+    this.interactive = [this.treasures.cake, this.treasures.envelope];
     // Precompilar shaders de todos los modelos para evitar tirones al abrir el cofre o mostrar el pastel
     [this.chestGroup, this.treasures.root, this.cake.root, this.balloons.root, this.particles.root].forEach((g) => { g.visible = true; });
     this.stage.renderer.compile(this.stage.scene, this.stage.camera);

@@ -1,18 +1,7 @@
 ﻿import * as THREE from 'three';
 import { heartShape } from './Chest.js';
 
-function rounded(w, h, r) {
-  const s = new THREE.Shape();
-  const x = -w / 2, y = -h / 2;
-  s.moveTo(x + r, y);
-  s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
-  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
-  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
-  return s;
-}
-
-/** 3 tesoros 3D tocables dentro del cofre: mini pastel, cámara Polaroid y sobre sellado. */
+/** 2 tesoros 3D tocables dentro del cofre: mini pastel y sobre sellado. */
 export class Treasures {
   constructor(mats, textures) {
     this.root = new THREE.Group();
@@ -44,28 +33,6 @@ export class Treasures {
     cake.userData.action = 'cake';
     this.cake = cake;
 
-    // ---------- cámara Polaroid ----------
-    const cam = new THREE.Group();
-    const bodyMat = mat({ color: '#f4efe6', roughness: 0.35, clearcoat: 0.6 });
-    const dark = mat({ color: '#1b1b24', roughness: 0.3, metalness: 0.4, clearcoat: 1 });
-    const body = add(cam, new THREE.ExtrudeGeometry(rounded(0.78, 0.5, 0.08), { depth: 0.32, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 }), bodyMat, 0, 0.3, -0.16);
-    void body;
-    ['#ff4f81', '#ffb02e', '#35d6a0', '#3da5ff'].forEach((c, i) => {
-      add(cam, new THREE.BoxGeometry(0.78, 0.024, 0.01), mat({ color: c, roughness: 0.4 }), 0, 0.12 + i * 0.026, 0.205);
-    });
-    add(cam, new THREE.CylinderGeometry(0.17, 0.2, 0.12, 32), dark, 0.0, 0.34, 0.24).rotation.x = Math.PI / 2;
-    add(cam, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 32), mat({ color: '#274a8c', roughness: 0.05, metalness: 0.2, clearcoat: 1 }), 0, 0.34, 0.31).rotation.x = Math.PI / 2;
-    add(cam, new THREE.SphereGeometry(0.05, 16, 12), mat({ color: '#ffffff', emissive: '#99c7ff', emissiveIntensity: 0.6, roughness: 0.1 }), -0.03, 0.37, 0.34);
-    add(cam, new THREE.BoxGeometry(0.16, 0.1, 0.06), mat({ color: '#fff7c2', emissive: '#ffe680', emissiveIntensity: 0.5 }), -0.26, 0.5, 0.2);
-    add(cam, new THREE.BoxGeometry(0.14, 0.07, 0.06), dark, 0.27, 0.5, 0.2);
-    add(cam, new THREE.BoxGeometry(0.4, 0.02, 0.01), dark, 0.0, 0.18, 0.205);
-    add(cam, new THREE.BoxGeometry(0.34, 0.22, 0.012), mat({ color: '#fffdf8', roughness: 0.7 }), 0, 0.62, 0.0).rotation.x = -0.1;
-    cam.position.set(0.6, 0.2, 0.1);
-    cam.rotation.y = -0.35;
-    cam.scale.setScalar(0.9);
-    cam.userData.action = 'photos';
-    this.camera = cam;
-
     // ---------- sobre sellado ----------
     const env = new THREE.Group();
     const paper = mat({ color: '#fff0f5', roughness: 0.6 });
@@ -85,7 +52,7 @@ export class Treasures {
     env.userData.action = 'letter';
     this.envelope = env;
 
-    this.items = [cake, cam, env];
+    this.items = [cake, env];
     this.base = this.items.map((o) => ({ pos: o.position.clone(), rot: o.rotation.clone(), s: o.scale.x }));
     this.items.forEach((o) => this.root.add(o));
     // zonas de toque ampliadas (invisibles), pensadas para dedos
@@ -95,7 +62,7 @@ export class Treasures {
       h.position.y = 0.3; h.userData.action = o.userData.action; o.add(h); this.hit.push(h);
     });
     this.hover = -1;
-    this.pulse = [0, 0, 0];
+    this.pulse = [0, 0];
   }
 
   tap(action) {
@@ -121,4 +88,3 @@ export class Treasures {
 
   dispose() { this.geos.forEach((x) => x.dispose()); this.own.forEach((m) => m.dispose()); this.flame.material.dispose(); }
 }
-

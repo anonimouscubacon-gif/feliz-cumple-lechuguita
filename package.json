@@ -1,7 +1,7 @@
 {
-  "name": "mi-cristalito",
+  "name": "feliz-cumple-lechuguita",
   "version": "1.0.0",
-  "description": "Mi Cristalito - regalo 3D",
+  "description": "Lechuguita - regalo 3D",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

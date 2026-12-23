@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
 // SITE_URL: URL pública final (para og:image absoluta). Se inyecta en index.html.
-const SITE_URL = (process.env.SITE_URL || 'https://anonimouscubacon-gif.github.io/mi-cristalito/').replace(/\/?$/, '/');
+const SITE_URL = (process.env.SITE_URL || 'https://anonimouscubacon-gif.github.io/feliz-cumple-lechuguita/').replace(/\/?$/, '/');
 
 export default defineConfig({
   base: './',

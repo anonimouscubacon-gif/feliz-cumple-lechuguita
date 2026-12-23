@@ -39,7 +39,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; touch-action
 
 /* ---------- escenario 3D ---------- */
 .stage {
-  position: relative; flex: 0 0 47%; border-radius: 30px; overflow: hidden;
+  position: relative; flex: 1 1 0; min-height: 0; border-radius: 30px; overflow: hidden;
   background: radial-gradient(ellipse at 50% 46%, #1e0c37 0%, #110626 78%);
   box-shadow: 0 10px 40px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.04);
 }
@@ -97,46 +97,12 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; touch-action
 .sub { margin: 0 0 4px; font-size: 11px; color: #c9b7d6; }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
 
-.wheel { position: relative; height: 172px; perspective: 700px; touch-action: pan-y; cursor: grab; outline: none; }
-.wheel-ring { position: absolute; inset: 0; transform-style: preserve-3d; }
-.polaroid {
-  position: absolute; left: 50%; top: 50%; width: 112px; padding: 7px 7px 4px; background: #faf7fb; border-radius: 4px; color: #2a1330;
-  box-shadow: 0 8px 22px rgba(0,0,0,.55); will-change: transform; transform-style: preserve-3d; backface-visibility: hidden;
-}
-.polaroid .ph { width: 100%; height: 108px; background: #e9e0ee; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: #7b5b8a; overflow: hidden; }
-.polaroid .ph img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-.polaroid.empty .ph { background: repeating-linear-gradient(45deg, #efe7f3, #efe7f3 8px, #e6dbee 8px, #e6dbee 16px); border: 1.5px dashed #b497c6; }
-.polaroid .ph-ico { font-size: 24px; }
-.polaroid .cap { height: 22px; line-height: 22px; font: italic 600 11px Georgia, serif; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.polaroid .del { position: absolute; top: -10px; right: -10px; width: 28px; height: 28px; border-radius: 50%; background: #d3104f; color: #fff; font-size: 12px; display: none; }
-.polaroid.center .del { display: block; }
-.caption { min-height: 18px; margin-top: 2px; font-size: 12px; color: #f0e6f6; }
-
-.letter-card { max-width: 340px; border-color: rgba(230,201,80,.7); background: #18061d; }
-.paper { background: #faf7fb; color: #3a1230; border-radius: 10px; padding: 10px 12px; margin-top: 8px; text-align: left; max-height: 168px; overflow-y: auto; -webkit-user-select: text; user-select: text; box-shadow: inset 0 0 0 1px rgba(235,20,94,.2); }
-.paper h2 { color: #b3123f; font-size: 15px; margin: 0 0 6px; text-align: center; }
-.letter-body { font-size: 11.8px; line-height: 1.45; white-space: pre-wrap; }
-#letter-edit { width: 100%; min-height: 140px; border: 1px dashed #b3123f; border-radius: 6px; background: #fff; color: #3a1230; font: 12px/1.45 system-ui, sans-serif; padding: 6px; resize: vertical; }
+.letter-card { max-width: 356px; border-color: rgba(230,201,80,.7); background: #18061d; }
+.paper { background: #faf7fb; color: #3a1230; border-radius: 10px; padding: 11px 13px; margin-top: 8px; text-align: left; max-height: calc(100dvh - 285px); overflow-y: auto; -webkit-user-select: text; user-select: text; box-shadow: inset 0 0 0 1px rgba(235,20,94,.2); }
+.paper h2 { color: #b3123f; font-size: 14.5px; margin: 0 0 6px; text-align: center; }
+.letter-body { font-size: 11.2px; line-height: 1.4; white-space: pre-wrap; }
+#letter-edit { width: 100%; min-height: 220px; border: 1px dashed #b3123f; border-radius: 6px; background: #fff; color: #3a1230; font: 12px/1.45 system-ui, sans-serif; padding: 6px; resize: vertical; }
 .letter-sign { margin-top: 8px; font: italic 700 12px Georgia, serif; color: #b3123f; text-align: right; white-space: pre-line; }
-
-/* ---------- editor Style.css ---------- */
-.editor {
-  flex: 1 1 0; min-height: 0; width: 72%; align-self: center; margin-top: 2%; max-height: 35%;
-  background: var(--panel); border-radius: 22px; padding: 4% 4.5% 3%; overflow: hidden;
-  box-shadow: 0 12px 30px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.05);
-}
-.editor-bar { display: flex; align-items: center; gap: 7px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.1); }
-.dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
-.dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
-.file { margin-left: auto; font: 600 10px ui-monospace, Consolas, monospace; color: #cfe0ec; }
-.code { margin: 6px 0 0; font: 500 clamp(9px, 1.32dvh, 13px)/1.72 'JetBrains Mono', ui-monospace, Consolas, Menlo, monospace; color: #dfe9f3; white-space: pre; overflow: hidden; }
-.ln { display: flex; gap: .9em; white-space: pre; }
-.ln .no { width: 1.2em; color: #3d5a70; text-align: right; flex: none; }
-.ln .tx { min-height: 1.72em; }
-.sel { color: #e8c35a; } .prop { color: #ff6b8b; } .kw { color: #ff6b8b; } .num { color: #ffb454; } .str { color: #a5e075; }
-.fn { color: #4fe1c8; } .var { color: #ff79c6; } .pun { color: #dfe9f3; }
-.caret { display: inline-block; width: 2px; height: 1.1em; vertical-align: text-bottom; background: #dfe9f3; animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
 
 /* ---------- controles ---------- */
 .controls { flex: 0 0 auto; padding: 8px 10px calc(8px + var(--safe-b)); display: flex; flex-direction: column; gap: 6px; }

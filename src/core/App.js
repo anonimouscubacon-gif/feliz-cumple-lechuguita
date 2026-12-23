@@ -3,8 +3,6 @@ import { Timeline, SCENE_DEFS } from './Timeline.js';
 import { AudioManager } from './AudioManager.js';
 import { loadAssets } from './Loader.js';
 import { World } from '../three/World.js';
-import { CodePanel } from '../components/CodePanel.js';
-import { Gallery } from '../components/Gallery.js';
 import { Letter } from '../components/Letter.js';
 import { haptic, fullscreenSupported, toggleFullscreen, webglAvailable } from '../utils/device.js';
 
@@ -13,8 +11,8 @@ const $ = (id) => document.getElementById(id);
 const HINTS = {
   0: '',
   1: '',
-  2: 'Toca un tesoro: 🎂 pastel · 📷 recuerdos · 💌 carta',
-  3: '', 4: '', 5: '', 6: '',
+  2: 'Toca un tesoro: 🎂 pastel · 💌 carta',
+  3: '', 4: '', 5: '',
 };
 
 export class App {
@@ -31,7 +29,7 @@ export class App {
       { t: 3.25, fn: () => this.audio.sfx('creak') },
       { t: 3.75, fn: () => { this.world.confettiFromChest(200); this.audio.sfx('pop'); this.audio.sfx('chime'); haptic([20, 30, 20]); } },
       { t: 4.3, fn: () => { this.world.confettiFromChest(80); this.audio.sfx('pop'); } },
-      { t: 18.6, fn: () => this.audio.sfx('tap') },
+      { t: 15.2, fn: () => this.audio.sfx('tap') },
     ];
   }
 
@@ -68,10 +66,7 @@ export class App {
   }
 
   buildUi() {
-    this.code = new CodePanel($('code'));
     const hold = () => this.interact();
-    this.gallery = new Gallery({ ring: $('wheel-ring'), caption: $('wheel-caption'), input: $('file-input'), uploadBtn: $('btn-upload'), toast: (m) => this.toast(m), onInteract: hold, audio: this.audio });
-    this.gallery.load();
     this.letter = new Letter({ title: $('let-title'), body: $('letter-body'), sign: $('letter-sign'), textarea: $('letter-edit'), editBtn: $('btn-edit-letter'), toast: (m) => this.toast(m), onInteract: hold });
 
     // escenas / controles
@@ -97,15 +92,13 @@ export class App {
     $('btn-blow').addEventListener('click', () => { haptic(); press(); this.blow(); });
     $('btn-mic').addEventListener('click', () => { haptic(); press(); this.toggleMic(); });
     $('btn-back').addEventListener('click', () => { haptic(); this.backToChest(); });
-    // modales
+    // modal carta
     document.querySelectorAll('.modal [data-close]').forEach((b) => b.addEventListener('click', () => { haptic(); this.closeAndExplore(); }));
-    $('btn-gal-close').addEventListener('click', () => { haptic([15, 30, 15]); this.world.confettiFromChest(160); this.audio.sfx('cheer'); this.timeline.jump(5); });
-    $('btn-let-close').addEventListener('click', () => { haptic(); this.timeline.jump(4); this.interact(); });
-    ['modal-gallery', 'modal-letter'].forEach((id) => $(id).addEventListener('pointerdown', () => this.interact()));
+    $('modal-letter').addEventListener('pointerdown', () => this.interact());
 
     this.timeline.on('scene', (s, prev) => this.onScene(s, prev));
     this.timeline.on('seek', (t) => { this.lastT = t; });
-    this.timeline.on('loop', () => { this.lastT = 0; this.audio.playMusic(0); this.world.cake.relight(); });
+    this.timeline.on('loop', () => { this.lastT = 0; this.world.cake.relight(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.audio.pause(); else if (this.timeline.playing) this.audio.resume(); });
     this.updateButtons();
     this.onScene(0, -1);
@@ -127,7 +120,7 @@ export class App {
   }
 
   /* ---------- interacción ---------- */
-  interact() { if (this.timeline.scene >= 3 && this.timeline.scene <= 5) this.timeline.hold('user'); }
+  interact() { if (this.timeline.scene === 3 || this.timeline.scene === 4) this.timeline.hold('user'); }
 
   userJump(i) {
     haptic(); this.audio.sfx('tap');
@@ -135,7 +128,7 @@ export class App {
     if (!this.timeline.playing) this.timeline.playing = true;
     this.audio.resume();
     if (i === 2) this.timeline.hold('explore');
-    if (i >= 3 && i <= 5) this.timeline.hold('user');
+    if (i === 3 || i === 4) this.timeline.hold('user');
     this.updateButtons();
   }
 
@@ -207,7 +200,7 @@ export class App {
     const act = this.world.stage.pick(x, y, this.world.interactive);
     if (!act) return;
     haptic(18); this.audio.sfx('tap'); this.world.treasures.tap(act);
-    const idx = { cake: 3, photos: 4, letter: 5 }[act];
+    const idx = { cake: 3, letter: 4 }[act];
     setTimeout(() => { this.timeline.jump(idx); this.timeline.hold(act === 'cake' ? 'cake' : 'user'); this.audio.resume(); this.timeline.playing = true; this.updateButtons(); }, 260);
   }
 
@@ -216,7 +209,7 @@ export class App {
     const cake = this.world.cake;
     if (cake.lit) {
       cake.blowOut(); this.audio.sfx('blow'); haptic([30, 40, 60]);
-      setTimeout(() => { this.world.confettiFromCake(150); this.audio.sfx('cheer'); haptic([20, 20, 20]); this.toast('¡Pide un deseo, Mi Cristalito! 💜✨', 3200); }, 700);
+      setTimeout(() => { this.world.confettiFromCake(150); this.audio.sfx('cheer'); haptic([20, 20, 20]); this.toast('¡Pide un deseo, Lechuguita! 💜✨', 3200); }, 700);
     } else { cake.relight(); this.audio.sfx('chime'); }
     this.refreshBlowBtn();
   }
@@ -242,19 +235,17 @@ export class App {
     if (s === 3 && prev !== 3) { this.world.cake.relight(); this.refreshBlowBtn(); }
     if (s !== 3) this.timeline.release('cake');
     if (s !== 2) this.timeline.release('explore');
-    if (s !== 3 && s !== 4 && s !== 5) this.timeline.release('user');
-    this.setModal(s === 4 ? 'modal-gallery' : s === 5 ? 'modal-letter' : null);
+    if (s !== 3 && s !== 4) this.timeline.release('user');
+    this.setModal(s === 4 ? 'modal-letter' : null);
     if (s === 0) { this.world.cake.relight(); this.refreshBlowBtn(); }
-    this.world.stage.orbit.enabled = s < 3 || s === 6;
+    this.world.stage.orbit.enabled = s < 3 || s === 5;
     document.querySelectorAll('.chip-scene').forEach((c, i) => c.classList.toggle('on', i === s));
-    if (s === 4) this.gallery.layout();
   }
   setModal(id) {
-    ['modal-gallery', 'modal-letter'].forEach((m) => {
-      const el = $(m); const show = m === id;
-      if (!show && !el.hidden) { el.classList.remove('in'); el.hidden = true; if (m === 'modal-letter') this.letter.stopEditing(); }
-      if (show && el.hidden) { el.hidden = false; requestAnimationFrame(() => el.classList.add('in')); }
-    });
+    const el = $('modal-letter');
+    const show = id === 'modal-letter';
+    if (!show && !el.hidden) { el.classList.remove('in'); el.hidden = true; this.letter.stopEditing(); }
+    if (show && el.hidden) { el.hidden = false; requestAnimationFrame(() => el.classList.add('in')); }
     this.openModal = id;
   }
 
@@ -276,7 +267,6 @@ export class App {
     if (tl.advancing && t > before) this.events.forEach((e) => { if (before < e.t && t >= e.t) e.fn(); });
     this.lastT = t;
     this.world.update(t, dt);
-    this.code.update(t);
     $('tl-fill').style.width = `${(t / tl.total) * 100}%`;
     $('timeline').setAttribute('aria-valuenow', t.toFixed(1));
     if (this._playIcon !== (tl.running)) { this._playIcon = tl.running; this.updateButtons(); }

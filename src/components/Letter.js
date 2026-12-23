@@ -18,7 +18,8 @@ export class Letter {
   render() {
     this.t.textContent = this.data.title;
     this.b.textContent = this.data.body;
-    this.s.textContent = this.data.sign;
+    this.s.textContent = this.data.sign || '';
+    this.s.hidden = !this.data.sign;
   }
   toggle() {
     if (!this.editing) {
